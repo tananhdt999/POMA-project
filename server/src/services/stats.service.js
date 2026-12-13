@@ -2,12 +2,12 @@ const mongoose = require('mongoose');
 const Task = require('../models/Task');
 
 /**
- * MODULE THỐNG KÊ — phụ trách: TV2
- *
- * UC21 – Xem thống kê tiến độ dự án.
- * Trả về số liệu tổng hợp phục vụ các thẻ số và hai biểu đồ trên giao diện.
+ * UC21 (TV2) – Tổng hợp thống kê tiến độ của một dự án.
+ * Kết quả gồm tổng số việc, số việc theo trạng thái và người thực hiện, tỷ lệ hoàn thành
+ * từ 0 đến 1 và số việc quá hạn. Dự án chưa có công việc có tỷ lệ hoàn thành bằng 0.
  */
 async function getProjectStats(projectId) {
+  // Ghép tên người thực hiện từ `users` và giữ lại cả công việc chưa được giao.
   const tasks = await Task.aggregate([
     { $match: { project: new mongoose.Types.ObjectId(projectId) } },
     {
@@ -24,10 +24,13 @@ async function getProjectStats(projectId) {
   let overdue = 0;
   const now = new Date();
 
+  // Duyệt mỗi công việc một lần để cộng vào các nhóm trạng thái và người thực hiện.
   tasks.forEach((task) => {
     if (byStatus[task.status] !== undefined) byStatus[task.status] += 1;
+    // Chỉ tính quá hạn khi có hạn chót đã qua và công việc chưa hoàn thành.
     if (task.dueDate && task.dueDate < now && task.status !== 'done') overdue += 1;
 
+    // Nhóm theo ID để các thành viên trùng tên vẫn có số liệu riêng.
     const userId = task.assignee ? String(task.assignee) : null;
     if (!assigneeMap.has(userId)) {
       assigneeMap.set(userId, {

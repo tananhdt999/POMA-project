@@ -5,14 +5,12 @@ const Task = require('../models/Task');
 const Comment = require('../models/Comment');
 const ApiError = require('../utils/ApiError');
 
-/**
- * MODULE QUẢN LÝ DỰ ÁN VÀ THÀNH VIÊN — phụ trách: TV2
- *
- * Tham khảo cách viết ở services/auth.service.js.
- * Mỗi hàm dưới đây tương ứng với một Use Case trong tài liệu.
- */
+/** Nghiệp vụ quản lý dự án và thành viên (TV2, UC06–UC11). */
 
-/** UC06 – Xem danh sách dự án của người dùng hiện tại */
+/**
+ * UC06 – Lấy các dự án người dùng tham gia và lọc theo tên hoặc trạng thái.
+ * Mỗi dự án kèm `myRole` để giao diện hiển thị thao tác phù hợp với vai trò.
+ */
 async function listMyProjects(userId, { keyword = '', status } = {}) {
   const memberships = await Member.find({ user: userId }).select('project role');
   const ids = memberships.map((m) => m.project);
@@ -27,7 +25,10 @@ async function listMyProjects(userId, { keyword = '', status } = {}) {
   return projects.map((p) => ({ ...p.toObject(), myRole: roleOf[String(p._id)] }));
 }
 
-/** UC07 – Thêm mới dự án. Người tạo được gán vai trò quản trị dự án. */
+/**
+ * UC07 – Kiểm tra thông tin dự án và tạo bản ghi dự án mới.
+ * Tạo thêm bản ghi thành viên với vai trò `manager` để người tạo có quyền quản trị.
+ */
 async function createProject(userId, data) {
   const name = typeof data.name === 'string' ? data.name.trim() : '';
   const description = typeof data.description === 'string' ? data.description.trim() : '';
@@ -55,7 +56,10 @@ async function createProject(userId, data) {
   return project;
 }
 
-/** UC08 – Chỉnh sửa thông tin dự án */
+/**
+ * UC08 – Cập nhật các trường được gửi trong yêu cầu sửa dự án.
+ * Kiểm tra khoảng thời gian bằng cả giá trị mới lẫn ngày đang lưu khi chỉ sửa một đầu mốc.
+ */
 async function updateProject(projectId, data) {
   const project = await Project.findById(projectId);
   if (!project) throw ApiError.notFound('Không tìm thấy dự án');
@@ -83,10 +87,9 @@ async function updateProject(projectId, data) {
     updates.status = data.status;
   }
 
+  // Trường ngày bị bỏ qua dùng giá trị đang lưu. Giá trị rỗng sẽ xoá mốc ngày đó.
   const startDate = data.startDate === undefined ? project.startDate : data.startDate;
   const endDate = data.endDate === undefined ? project.endDate : data.endDate;
-  if (data.startDate !== undefined) updates.startDate = data.startDate || null;
-  if (data.endDate !== undefined) updates.endDate = data.endDate || null;
 
   const parsedStartDate = startDate ? new Date(startDate) : null;
   const parsedEndDate = endDate ? new Date(endDate) : null;
@@ -104,7 +107,10 @@ async function updateProject(projectId, data) {
   return project.save();
 }
 
-/** UC09 – Xoá dự án cùng toàn bộ dữ liệu liên quan */
+/**
+ * UC09 – Xoá dự án sau khi tên xác nhận khớp chính xác với tên đang lưu.
+ * Dọn bình luận, công việc và quan hệ thành viên trước khi xoá bản ghi dự án.
+ */
 async function deleteProject(projectId, confirmName) {
   const project = await Project.findById(projectId);
   if (!project) throw ApiError.notFound('Không tìm thấy dự án');
@@ -120,7 +126,10 @@ async function deleteProject(projectId, confirmName) {
   await Project.deleteOne({ _id: projectId });
 }
 
-/** UC10 – Mời thành viên vào dự án bằng email */
+/**
+ * UC10 – Tìm tài khoản đang hoạt động theo email và thêm vào dự án với vai trò được chọn.
+ * Trả lỗi xung đột nếu tài khoản đã có trong danh sách thành viên.
+ */
 async function addMember(projectId, email, role = 'member') {
   if (typeof email !== 'string' || !email.trim()) {
     throw ApiError.badRequest('Email là bắt buộc');
@@ -140,7 +149,10 @@ async function addMember(projectId, email, role = 'member') {
   return member.populate('user', 'fullName email avatar');
 }
 
-/** UC11 – Loại bỏ thành viên khỏi dự án */
+/**
+ * UC11 – Gỡ thành viên và bỏ phân công các công việc của họ trong dự án.
+ * Giữ lại ít nhất một người có vai trò `manager`.
+ */
 async function removeMember(projectId, userId) {
   const member = await Member.findOne({ project: projectId, user: userId });
   if (!member) throw ApiError.notFound('Không tìm thấy thành viên trong dự án');
@@ -156,10 +168,12 @@ async function removeMember(projectId, userId) {
   await Task.updateMany({ project: projectId, assignee: userId }, { $set: { assignee: null } });
 }
 
+/** Lấy danh sách thành viên theo thứ tự tham gia, kèm tên, email và ảnh đại diện. */
 async function listMembers(projectId) {
   return Member.find({ project: projectId }).populate('user', 'fullName email avatar').sort({ joinedAt: 1 });
 }
 
+/** Lấy chi tiết dự án kèm tên và email chủ dự án. Trả lỗi 404 nếu dự án không tồn tại. */
 async function getProject(projectId) {
   const p = await Project.findById(projectId).populate('owner', 'fullName email');
   if (!p) throw ApiError.notFound('Không tìm thấy dự án');

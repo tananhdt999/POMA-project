@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+/** Dữ liệu dự án gồm chủ sở hữu, khoảng thời gian, trạng thái và mốc tạo/cập nhật. */
 const projectSchema = new mongoose.Schema({
   name: { type: String, required: [true, 'Tên dự án không được để trống'], trim: true, maxlength: 200 },
   description: { type: String, default: '', maxlength: 2000 },

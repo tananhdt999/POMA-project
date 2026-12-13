@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api, { errMsg } from '../../lib/api';
 import Alert from '../../components/Alert';
 
-/** MODULE DỰ ÁN — phụ trách: TV2 */
+/** Trang danh sách, lọc, tạo, sửa và xoá dự án (TV2, UC06–UC09). */
 export default function ProjectList() {
   const [projects, setProjects] = useState([]);
   const [error, setError] = useState('');
@@ -15,6 +15,7 @@ export default function ProjectList() {
   const [filters, setFilters] = useState({ keyword: '', status: '' });
   const [form, setForm] = useState({ name: '', description: '', startDate: '', endDate: '' });
 
+  /** UC06 – Gọi GET /api/projects với từ khoá và trạng thái dưới dạng query. */
   const load = async () => {
     setLoading(true);
     try {
@@ -27,8 +28,10 @@ export default function ProjectList() {
 
   useEffect(() => { load(); }, [filters]);
 
+  /** Đưa biểu mẫu về dữ liệu trống dùng khi tạo dự án. */
   const resetForm = () => setForm({ name: '', description: '', startDate: '', endDate: '' });
 
+  /** Điền dữ liệu đang lưu và chuyển ngày về định dạng YYYY-MM-DD của ô nhập. */
   const openEdit = (project) => {
     setEditing(project);
     setForm({
@@ -40,6 +43,7 @@ export default function ProjectList() {
     });
   };
 
+  /** UC07 – Gửi dữ liệu biểu mẫu qua POST /api/projects và tải lại danh sách khi lưu thành công. */
   const create = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -52,6 +56,7 @@ export default function ProjectList() {
     finally { setSaving(false); }
   };
 
+  /** UC08 – Gửi các trường đã chỉnh sửa qua PUT /api/projects/:id của dự án đang mở. */
   const update = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -64,6 +69,7 @@ export default function ProjectList() {
     finally { setSaving(false); }
   };
 
+  /** UC09 – Gửi tên xác nhận trong body của DELETE /api/projects/:id để máy chủ đối chiếu. */
   const remove = async () => {
     setSaving(true);
     try {
@@ -74,6 +80,7 @@ export default function ProjectList() {
     finally { setSaving(false); }
   };
 
+  /** Đóng biểu mẫu tạo hoặc sửa và xoá dữ liệu nhập dở. */
   const closeForm = () => { setCreating(false); setEditing(null); resetForm(); };
 
   const formTitle = editing ? 'Sửa dự án' : 'Tạo dự án';

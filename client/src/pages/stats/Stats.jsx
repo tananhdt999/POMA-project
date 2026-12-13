@@ -5,8 +5,9 @@ import Alert from '../../components/Alert';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 /**
- * MODULE THỐNG KÊ — phụ trách: TV2
- * TODO: vẽ biểu đồ tròn theo trạng thái và biểu đồ cột theo thành viên bằng thư viện recharts.
+ * UC21 (TV2) – Hiển thị tiến độ dự án bằng các chỉ số và hai biểu đồ Recharts.
+ * Biểu đồ tròn phân bổ công việc theo trạng thái. Biểu đồ cột so sánh số việc
+ * được giao với số việc đã hoàn thành của từng người thực hiện.
  */
 export default function Stats() {
   const { id } = useParams();
@@ -14,6 +15,7 @@ export default function Stats() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
+  /** Gọi GET /api/projects/:id/stats khi mở trang, đổi dự án hoặc bấm tải lại. */
   const load = () => {
     setLoading(true);
     api.get(`/projects/${id}/stats`).then((r) => { setStats(r.data.data); setError(''); })
@@ -25,12 +27,14 @@ export default function Stats() {
   if (loading) return <p className="text-sm text-ink-500">Đang tải thống kê…</p>;
   if (error) return <div><Alert>{error}</Alert><button className="btn-ghost mt-4" onClick={load}>Tải lại</button></div>;
 
+  // Máy chủ trả tỷ lệ hoàn thành từ 0 đến 1. Giao diện đổi sang phần trăm nguyên.
   const cards = [
     ['Tổng công việc', stats.total],
     ['Đã hoàn thành', stats.byStatus.done],
     ['Tỉ lệ hoàn thành', `${Math.round(stats.completionRate * 100)}%`],
     ['Quá hạn', stats.overdue],
   ];
+  // Ánh xạ trạng thái từ API sang nhãn tiếng Việt và màu dùng trong biểu đồ tròn.
   const statusData = [
     { name: 'Chưa làm', value: stats.byStatus.todo, color: '#64748b' },
     { name: 'Đang làm', value: stats.byStatus.in_progress, color: '#2563eb' },

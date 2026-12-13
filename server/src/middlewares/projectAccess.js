@@ -4,9 +4,9 @@ const ApiError = require('../utils/ApiError');
 const catchAsync = require('../utils/catchAsync');
 
 /**
- * Kiểm tra người dùng hiện tại có thuộc dự án hay không.
- * Gắn req.project và req.membership để các tầng sau dùng lại.
- * @param {'member'|'manager'} minRole vai trò tối thiểu yêu cầu
+ * Kiểm tra vai trò của người đã đăng nhập trong dự án lấy từ `:projectId` hoặc `:id`.
+ * Nếu đạt quyền yêu cầu, gắn `req.project` và `req.membership` để handler dùng lại.
+ * @param {'member'|'manager'} [minRole='member'] `member` cho cả hai vai trò vào, `manager` chỉ cho quản trị dự án.
  */
 function requireProjectRole(minRole = 'member') {
   return catchAsync(async (req, res, next) => {

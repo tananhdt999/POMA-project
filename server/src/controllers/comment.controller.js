@@ -56,6 +56,7 @@ const remove = catchAsync(async (req, res) => {
   });
 });
 
+/** UC21 (TV2) – Trả số liệu do service thống kê tổng hợp cho ID dự án trên URL. */
 const stats = catchAsync(async (req, res) => {
   const data = await statsService.getProjectStats(req.params.id);
 

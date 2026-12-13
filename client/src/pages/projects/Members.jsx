@@ -4,7 +4,7 @@ import api, { errMsg } from '../../lib/api';
 import Alert from '../../components/Alert';
 import { useAuth } from '../../store/auth';
 
-/** MODULE DỰ ÁN — phụ trách: TV2. TODO: mời và gỡ thành viên. */
+/** Trang danh sách thành viên, mời theo email và gỡ thành viên (TV2, UC10–UC11). */
 export default function Members() {
   const { id } = useParams();
   const [members, setMembers] = useState([]);
@@ -15,6 +15,10 @@ export default function Members() {
   const [form, setForm] = useState({ email: '', role: 'member' });
   const { user } = useAuth();
 
+  /**
+   * Tải song song GET /api/projects/:id/members để hiển thị danh sách và
+   * GET /api/projects/:id để đọc `myRole` của người đang đăng nhập.
+   */
   const load = async () => {
     setLoading(true);
     try {
@@ -31,6 +35,7 @@ export default function Members() {
 
   useEffect(() => { load(); }, [id]);
 
+  /** UC10 – Gửi email và vai trò qua POST /api/projects/:id/members rồi tải lại danh sách. */
   const invite = async (e) => {
     e.preventDefault(); setSaving(true);
     try { await api.post(`/projects/${id}/members`, form); setForm({ email: '', role: 'member' }); load(); }
@@ -38,6 +43,10 @@ export default function Members() {
     finally { setSaving(false); }
   };
 
+  /**
+   * UC11 – Xác nhận trước khi gọi DELETE /api/projects/:id/members/:uid.
+   * `:uid` là ID tài khoản của thành viên được chọn.
+   */
   const remove = async (member) => {
     if (!window.confirm(`Gỡ ${member.user?.fullName} khỏi dự án?`)) return;
     setSaving(true);
